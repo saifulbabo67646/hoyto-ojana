@@ -6,7 +6,7 @@ a camera that pushes on every stressed word, big gradient titles, a word-to-acti
 and measured QA gates against the reference reels.
 
 It is the standard (V3.3) we use for a Bangla health-myth Shorts channel. Shorts built with it reached tens to hundreds
-of thousands of views each (best: 600K+), and the metrics of our shipped reels sit inside the reference creator's
+of thousands of views each (best: 1M+), and the metrics of our shipped reels sit inside the reference creator's
 measured range (motion, framings/min, colourfulness, loudness — see `references/standard.md` § 5).
 
 | | |
