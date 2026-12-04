@@ -23,9 +23,9 @@ measured range (motion, framings/min, colourfulness, loudness — see `reference
 
 ```bash
 # per project
-git clone https://github.com/<you>/mm-reels-pro .claude/skills/mm-reels-pro
+git clone https://github.com/saifulbabo67646/hoyto-ojana .claude/skills/mm-reels-pro
 # or for every project
-git clone https://github.com/<you>/mm-reels-pro ~/.claude/skills/mm-reels-pro
+git clone https://github.com/saifulbabo67646/hoyto-ojana ~/.claude/skills/mm-reels-pro
 cd .claude/skills/mm-reels-pro && npm install        # GSAP (copied into each HyperFrames project)
 ```
 Claude Code picks the skill up from `SKILL.md`; ask for "a Meanwhile-Mayank-style reel about …" or run the skill by name.
