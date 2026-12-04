@@ -1,0 +1,51 @@
+/* ---------------- BURN layered-scene engine (V3.3) ----------------
+   Each scene = EMPTY set plate + cut-out layers on depth planes (.cam[data-z]); one depth camera per scene
+   (keys [t, x, y, k, ease]); dive ghosts (radial streak copies of the plate); per-frame constraints (liquids, wheels).
+   render(t) is called from tl.onUpdate next to rig(t) -> exact under seek / snapshot / render. */
+const SCN = SCENES_CFG;
+SCN.forEach(s => {
+  s.el = document.getElementById("sc_" + s.id);
+  s.planes = [...s.el.querySelectorAll(".cam")].map(w => ({ w, p: 1 / parseFloat(w.dataset.z || 1) }));
+  s.ghosts = [...s.el.querySelectorAll(".gh")];
+});
+const eIO = u => -(Math.cos(Math.PI * u) - 1) / 2;
+const EASE = { i: u => u * u * u, o: u => 1 - Math.pow(1 - u, 3), l: u => u, s: eIO };
+function lin(keys, t) {
+  if (!keys || !keys.length) return 0;
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) { const a = keys[i], b = keys[i + 1];
+    if (t < b[0]) return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); }
+  return keys[keys.length - 1][1];
+}
+function camAt(keys, t) {
+  if (t <= keys[0][0]) return { x: keys[0][1], y: keys[0][2], k: keys[0][3] };
+  for (let i = 0; i < keys.length - 1; i++) { const a = keys[i], b = keys[i + 1];
+    if (t < b[0]) { const u = (EASE[b[4] || "s"])((t - a[0]) / (b[0] - a[0]));
+      return { x: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u, k: Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * u) }; } }
+  const z = keys[keys.length - 1]; return { x: z[1], y: z[2], k: z[3] };
+}
+const CONS = []; const constrain = f => CONS.push(f);
+function render(t) {
+  for (const s of SCN) {
+    const vis = t >= s.t0 - 0.8 && t <= s.t1 + 0.8;
+    s.el.style.visibility = vis ? "visible" : "hidden";
+    if (!vis) continue;
+    const c = camAt(s.cam, t);
+    const k = c.k, x = k >= 1 ? Math.min(1080 - 540 / k, Math.max(540 / k, c.x)) : 540, y = k >= 1 ? Math.min(1920 - 960 / k, Math.max(960 / k, c.y)) : 960;
+    for (const P of s.planes) {
+      const kl = 1 + (k - 1) * P.p, xl = 540 + (x - 540) * P.p, yl = 960 + (y - 960) * P.p;
+      P.w.style.transform = `translate(${(540 - xl * kl).toFixed(2)}px,${(960 - yl * kl).toFixed(2)}px) scale(${kl.toFixed(4)})`;
+    }
+    if (s.ghosts.length) {
+      const g = lin(s.gh, t);
+      s.ghosts.forEach((G, j) => {
+        if (g <= 0.01) { G.style.opacity = 0; return; }
+        G.style.transformOrigin = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+        G.style.transform = `scale(${(1 + 0.05 * (j + 1) * g).toFixed(4)})`;
+        G.style.opacity = (g * 0.62 / (1 + 0.7 * j)).toFixed(3);
+      });
+    }
+  }
+  CONS.forEach(f => f(t));
+}
+window.__render = render;

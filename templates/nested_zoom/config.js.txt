@@ -1,0 +1,50 @@
+/* ---------------- CONFIG: the nested image chain ---------------- */
+const LAYERS = [
+  /* world A: wide plate -> head -> hair macro -> brain -> neurons (-> phone-flooded neurons) */
+  { id: 'z1', world: 'wA', src: 'assets/img/z1.jpg' },
+  { id: 'z9a', world: 'wA', src: 'assets/img/z9.jpg', parent: 'z1', px: 700, py: 1290, K: 3.2, on: [0, 1.6], mask: 'radial', feather: 0.2, fade: [0.6, 1.0] },
+  { id: 'z2', world: 'wA', src: 'assets/img/z2.jpg', parent: 'z1', px: 514, py: 956, K: 3.52 },          // registered (NCC .93)
+  { id: 'z3', world: 'wA', src: 'assets/img/z3.jpg', parent: 'z2', px: 540, py: 954, K: 2.51 },          // registered (NCC .80)
+  { id: 'z4', world: 'wA', src: 'assets/img/z4.jpg', parent: 'z3', px: 559.7, py: 955.3, K: 3.0, mask: 'radial', feather: 0.2, fade: [0.6, 1.0] },       // glow point on glow point
+  { id: 'z5', world: 'wA', src: 'assets/img/z5.jpg', parent: 'z4', px: 532, py: 938, K: 4.0, mask: 'radial', feather: 0.2, fade: [0.6, 1.0] },           // neuron nucleus on glow
+  { id: 'z6', world: 'wA', src: 'assets/img/z6.jpg', parent: 'z5', px: 540, py: 960, K: 1.0, alphaT: [[5.7, 0], [6.7, 1]] },
+  /* world B: refill plate <- head <- nerve world ; plate -> plate macro */
+  { id: 'z8', world: 'wB', src: 'assets/img/z8.jpg' },
+  { id: 'b2', world: 'wB', src: 'assets/img/z2.jpg', parent: 'z8', px: 514, py: 956, K: 3.52 },          // registered on z8 too
+  { id: 'z7', world: 'wB', src: 'assets/img/z7.jpg', parent: 'b2', px: 549.6, py: 963.4, K: 7.0, on: [7.7, 13.3] },       // lost point (515,740) on the head glow
+  { id: 'z9', world: 'wB', src: 'assets/img/z9.jpg', parent: 'z8', px: 700, py: 1290, K: 3.2, on: [14.3, 99], mask: 'radial', feather: 0.2, fade: [0.6, 1.0] },
+];
+/* camera keys: at = [layer, x, y] in that layer's 1080x1920 frame, m = zoom relative to that layer. Zoom is a monotone cubic in log space. */
+const CAMS = {
+  wA: [
+    { t: 0.00, at: ['z9a', 540, 930], m: 1.10 },
+    { t: 0.40, at: ['z9a', 540, 950], m: 1.04 },
+    { t: 1.05, at: ['z1', 555, 1085], m: 1.16 },
+    { t: 1.50, at: ['z1', 530, 1040], m: 1.10 },
+    { t: 2.90, at: ['z2', 547, 952], m: 0.95 },
+    { t: 3.60, at: ['z2', 547, 952], m: 1.25 },
+    { t: 4.15, at: ['z3', 559, 950], m: 1.0 },
+    { t: 4.65, at: ['z4', 538, 944], m: 1.0 },
+    { t: 5.15, at: ['z5', 564, 984], m: 1.0 },
+    { t: 5.60, at: ['z5', 560, 975], m: 1.15 },
+    { t: 7.85, at: ['z5', 570, 990], m: 1.24 },
+    { t: 8.20, at: ['z5', 578, 1100], m: 1.28 },
+  ],
+  wB: [
+    { t: 7.80, at: ['z7', 545, 1110], m: 1.62 },
+    { t: 8.25, at: ['z7', 545, 1200], m: 1.60 },
+    { t: 9.50, at: ['z7', 545, 1185], m: 1.64 },
+    { t: 11.45, at: ['z7', 530, 905], m: 1.62 },
+    { t: 12.05, at: ['z7', 522, 880], m: 1.70 },
+    { t: 13.00, at: ['z8', 520, 1000], m: 1.0 },
+    { t: 14.95, at: ['z8', 595, 1060], m: 1.12 },
+    { t: 15.60, at: ['z9', 540, 960], m: 1.0 },
+    { t: 17.50, at: ['z9', 545, 930], m: 1.12 },
+  ],
+};
+const WORLD_FX = {
+  wA: { alpha: [[7.84, 1], [8.2, 0]], blur: [[7.8, 0], [8.12, 22]],
+        shutter: [[0, 1.6], [0.7, 2.4], [1.2, 1], [2.45, 1], [2.85, 2.2], [3.25, 1], [3.75, 1.5], [4.1, 3.2], [4.95, 3.6], [5.45, 1]] },
+  wB: { alpha: [[7.84, 0], [8.14, 1]], blur: [[7.84, 20], [8.36, 0]],
+        shutter: [[11.95, 1], [12.4, 3.2], [12.9, 1.8], [13.15, 1], [14.95, 1], [15.3, 2.8], [15.7, 1]] },
+};

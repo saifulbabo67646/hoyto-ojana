@@ -1,0 +1,8 @@
+{
+  "name": "mm-reels-pro",
+  "private": true,
+  "description": "Runtime JS deps for the mm-reels-pro Claude Code skill (GSAP is copied into each HyperFrames project).",
+  "dependencies": {
+    "gsap": "^3.12.5"
+  }
+}

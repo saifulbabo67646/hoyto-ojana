@@ -1,0 +1,29 @@
+/* ================= ACTIONS (verb map: every action starts 0-6 frames before its word) =================
+   One V("phrase", word_time, start_time, "what") per spoken noun/verb/number -> scripts/verbcheck.py builds VERB_MAP.md.
+   Layer helpers (tl_head.js.txt): showL hideL flyL dropL popL slideL rotL; screen props: fly pop slam pulse draw hide;
+   transitions/accents: dip flash redflash whip iris occ rehook; camera rig (rig.js.txt): SH PU RO SK DF FDF;
+   per-frame constraints: constrain(t => ...), steamC(...). */
+/* ---------- camera: one SH per shot (creep + pan + slow roll), punches on stressed words ---------- */
+SH(0, 4.5, { s: [1.03, 1.08], p: [[0, 0], [-10, 6]], r: [0, 0.6] });
+SH(4.5, 9.0, { s: [1.04, 1.09], p: [[0, 0], [12, -8]], r: [0.4, -0.4] });
+SH(9.0, 12.0, { s: [1.03, 1.07], p: [[0, 0], [-18, 0]], r: [0, 0] });
+/* ---------- room: the set dresses itself on the words ---------- */
+dropL("bed", 0.39, 900, 0.22, 0.14);            V("খাট", 0.45, 0.39, "bed drops onto the floor");
+popL("ball", 1.24);                             V("বল", 1.30, 1.24, "ball pops in");
+popL("car", 1.49);                              V("গাড়ি", 1.55, 1.49, "toy car pops in");
+PU(1.49, 1.12, 735, 1600);
+slideL("girl", 2.14, -700, 0, 0.6);             V("মেয়েটা", 2.20, 2.14, "toddler (from behind) slides in");
+tl.set(B("arm"), { rotation: 80 }, 0);
+rotL("arm", 2.94, 8, 0.45, "power2.out");       V("হাত", 3.00, 2.94, "arm reaches toward the car");
+tl.to("#car", { x: 210, y: -95, duration: 1.5, ease: "power2.out" }, 3.6);
+V("ঠেলে", 3.66, 3.60, "car rolls away, wheels follow the travel");
+constrain(t => { const x = gsap.getProperty("#car", "x") || 0;          /* wheels can't slip: deg = travel / r */
+  ["cw1_b", "cw2_b"].forEach(i => { const e = $(i); if (e) e.style.transform = `rotate(${(x / 15 * 180 / Math.PI).toFixed(2)}deg)`; }); });
+SK(4.9, 10); RO(4.88, 2.5);
+occ("#ocBokeh", 7.0, -500, 1600, 900);          /* foreground bokeh passes the lens on a hold */
+/* ---------- road: bus travels, tyres roll ---------- */
+tl.to("#bus", { x: 1500, duration: 3.0, ease: "power1.inOut" }, 9.0);
+V("বাস", 9.10, 9.04, "bus drives in");
+constrain(t => { const x = gsap.getProperty("#bus", "x") || 0;
+  ["bw1_b", "bw2_b"].forEach(i => { const e = $(i); if (e) e.style.transform = `rotate(${(x / 33 * 180 / Math.PI).toFixed(2)}deg)`; }); });
+rehook(10.5, 3, 540, 1300);

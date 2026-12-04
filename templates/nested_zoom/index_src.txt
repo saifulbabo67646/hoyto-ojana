@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<!-- PILOT v3: মোবাইল দেখিয়ে খাওয়ানো (17.5 s). Mayank technique: still Nano Banana images in 2.5D, nested zoom-through
+     (each image = the magnified centre of the previous one), deep-zoom camera with its own radial (zoom) motion blur,
+     sprites / light rays / rack focus on top. 0 Veo credits. -->
+<script src="assets/js/gsap.min.js"></script>
+<script src="assets/js/MotionPathPlugin.min.js"></script>
+<style>
+@font-face { font-family: "Anek"; src: url("assets/fonts/AnekBangla.ttf") format("truetype"); font-weight: 100 800; font-stretch: 75% 100%; font-display: block; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #07090d; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #07090d; font-family: "Anek", sans-serif; }
+
+/* deep-zoom worlds: every layer/sample is an <img> placed by render(t) */
+.world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
+.L { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+.L img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; transform-origin: 0 0; display: none; }
+/* child layers get a feathered edge (set per frame by setMask) so the inset melts into its parent at the hand-off */
+#wA { filter: saturate(1.12) contrast(1.03); }
+#wB { filter: saturate(1.12) contrast(1.03); }
+
+/* things pinned to a layer (move with the plate, optional parallax) */
+.att { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; pointer-events: none; }
+.scr { mix-blend-mode: screen; }
+
+/* phone glow on the wide plate */
+.pglow { position: absolute; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(200,250,255,.75), rgba(120,220,255,.35) 40%, rgba(255,90,220,.14) 70%, transparent); }
+
+/* neuron-world light rays (phone colours) */
+#rays { position: absolute; left: -500px; top: -1400px; width: 2080px; height: 2400px; opacity: 0; mix-blend-mode: screen; transform-origin: 50% 0%;
+  background: conic-gradient(from 160deg at 50% 0%, transparent 0deg, rgba(255,80,210,.0) 6deg, rgba(255,80,210,.28) 11deg, transparent 16deg, rgba(90,240,255,.0) 20deg, rgba(90,240,255,.26) 25deg, transparent 31deg, rgba(255,215,80,.26) 36deg, transparent 42deg);
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+#motes { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; mix-blend-mode: screen; pointer-events: none; opacity: 0; }
+.mt { position: absolute; left: 0; top: 0; border-radius: 50%; }
+.cell { position: absolute; left: 0; top: 0; width: 220px; height: 220px; margin: -110px 0 0 -110px; }
+.cell img { width: 100%; height: 100%; display: block; }
+
+/* signal on the nerve (z7 local coords) */
+#nerveSvg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+.sig { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.sigCore { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fffef0 0%, #ffe680 38%, #ffb02e 70%, rgba(255,150,40,0) 100%);
+  box-shadow: 0 0 22px 8px rgba(255,210,90,.85), 0 0 60px 22px rgba(255,170,60,.4); }
+.sigGhost { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.sigGhost i { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,230,140,.9), rgba(255,180,60,0)); }
+#sigLabel { position: absolute; left: 44px; top: -40px; padding: 8px 22px 6px; border-radius: 30px; white-space: nowrap;
+  background: rgba(255,246,216,.95); color: #5a2a00; font-size: 46px; font-variation-settings: "wght" 800, "wdth" 75; line-height: 1.1;
+  box-shadow: 0 6px 16px rgba(0,0,0,.35), 0 0 18px rgba(255,200,80,.55); }
+#lostRing { position: absolute; left: -50px; top: -50px; width: 100px; height: 100px; border-radius: 50%; border: 4px solid rgba(255,120,200,.95); box-shadow: 0 0 20px rgba(255,90,200,.9); opacity: 0; }
+.beam { position: absolute; left: -300px; width: 1700px; height: 64px; border-radius: 40px; mix-blend-mode: screen; opacity: 0; filter: blur(14px); }
+
+/* research card */
+#card { position: absolute; left: 110px; top: 300px; width: 760px; padding: 28px 38px 26px; border-radius: 22px; opacity: 0; z-index: 80;
+  background: #fffaf0; box-shadow: 0 24px 50px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.2); }
+#card .k { display: inline-block; padding: 4px 18px 2px; border-radius: 10px; background: #e8335a; color: #fff; font-size: 40px; line-height: 1.15; font-variation-settings: "wght" 800, "wdth" 75; }
+#card .b { position: relative; margin-top: 14px; color: #2b1606; font-size: 60px; line-height: 1.12; font-variation-settings: "wght" 800, "wdth" 75; }
+#card .b em { position: relative; font-style: normal; color: #2b1606; }
+#hl { position: absolute; left: -6px; right: -6px; bottom: 4px; height: 30px; background: #ffd23f; z-index: -1; border-radius: 6px; transform-origin: 0 50%; }
+#card .s { margin-top: 12px; color: #7a6040; font-size: 28px; line-height: 1.2; font-variation-settings: "wght" 500, "wdth" 85; }
+
+/* titles: small, white, bold, lots of air (Mayank's newest) */
+#titles { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 85; pointer-events: none; }
+.title { position: absolute; left: 76px; top: 190px; opacity: 0; }
+.l1 { font-family: "Anek"; font-size: 58px; font-variation-settings: "wght" 700, "wdth" 75; letter-spacing: 0; line-height: 1.1; color: #fff; white-space: nowrap;
+      text-shadow: 0 2px 6px rgba(0,0,0,.55), 0 0 14px rgba(0,0,0,.25); }
+.l2-mask { overflow: hidden; padding: 30px 30px 20px 0; margin: -26px -30px -20px 0; }
+.l2 { font-family: "Anek"; font-size: 96px; font-variation-settings: "wght" 800, "wdth" 75; letter-spacing: 0; line-height: 1.08; white-space: nowrap; display: inline-block;
+      padding-top: 26px; margin-top: -26px; text-shadow: 0 3px 8px rgba(0,0,0,.55); }
+.c-y .l2 { color: #FFD23F; } .c-c .l2 { color: #7DF6FF; } .c-p .l2 { color: #FF7FB8; } .c-w .l2 { color: #fff; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="17.5" data-width="1080" data-height="1920" data-fps="60"
+     data-motion-blur="on" data-motion-blur-shutter="240">
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <filter id="glowF" filterUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1920"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs></svg>
+
+<!-- hidden refs so the asset copier / preloader sees every image -->
+<div style="display:none">
+  <img src="assets/img/z1.jpg"><img src="assets/img/z2.jpg"><img src="assets/img/z3.jpg"><img src="assets/img/z4.jpg"><img src="assets/img/z5.jpg">
+  <img src="assets/img/z6.jpg"><img src="assets/img/z7.jpg"><img src="assets/img/z8.jpg"><img src="assets/img/z9.jpg"><img src="assets/img/s1.jpg">
+</div>
+
+<div id="worlds" data-motion-blur="off">
+  <div class="world" id="wA"></div>
+  <div class="world" id="wB"></div>
+</div>
+
+<!-- pinned overlays (positioned by render(t)) -->
+<div class="att scr" id="attZ1" data-pin="z1" data-par="1">
+  <div class="pglow" id="pglow1" style="left:180px;top:1020px;width:320px;height:320px"></div>
+  <div class="pglow" id="pglow2" style="left:590px;top:990px;width:240px;height:240px;background:radial-gradient(closest-side, rgba(255,200,250,.7), rgba(255,90,220,.35) 45%, transparent)"></div>
+</div>
+<div class="att scr" id="attZ5" data-pin="z5" data-par="1.18">
+  <div class="cell" id="c1"><img src="assets/img/s1.jpg"></div>
+  <div class="cell" id="c2"><img src="assets/img/s1.jpg"></div>
+  <div class="cell" id="c3"><img src="assets/img/s1.jpg"></div>
+</div>
+<div class="att" id="attZ7" data-pin="z7" data-par="1">
+  <svg id="nerveSvg" viewBox="0 0 1080 1920"><path id="nPath" d="M540,1500 L540,400" stroke="none" fill="none"/></svg>
+  <div class="beam" id="bm1" style="top:820px;transform-origin:50% 50%;rotate:-14deg;background:linear-gradient(90deg,transparent,#ff3fd0 30%,#ff7fe0 60%,transparent)"></div>
+  <div class="beam" id="bm2" style="top:960px;rotate:10deg;background:linear-gradient(90deg,transparent,#3ff0ff 35%,#a0ffff 60%,transparent)"></div>
+  <div class="beam" id="bm3" style="top:1090px;rotate:-6deg;background:linear-gradient(90deg,transparent,#ffd23a 30%,#fff09a 60%,transparent)"></div>
+  <div class="sigGhost" id="g1"><i></i></div><div class="sigGhost" id="g2"><i></i></div><div class="sigGhost" id="g3"><i></i></div>
+  <div class="sig" id="sig"><div class="sigCore" id="sigCore"></div><div id="sigLabel">পেট ভরেছে!</div><div id="lostRing"></div></div>
+</div>
+<div id="rays"></div>
+<div id="motes"></div>
+
+<div id="card">
+  <div class="k">গবেষণা বলছে</div>
+  <div class="b">অমনোযোগী হয়ে খেলে<br><em><span id="hl"></span>বেশি খাওয়া হয়</em></div>
+  <div class="s">Robinson et al., Am J Clin Nutr 2013 (মেটা-অ্যানালাইসিস)</div>
+</div>
+
+<div id="titles">
+  <div class="title c-y" id="T1"><div class="l1">মোবাইল দেখিয়ে</div><div class="l2-mask"><div class="l2">খাওয়ান?</div></div></div>
+  <div class="title c-w" id="T2"><div class="l1">শিশুর মস্তিষ্কে তখন…</div></div>
+  <div class="title c-c" id="T3"><div class="l1">চলুন,</div><div class="l2-mask"><div class="l2">ভেতরে যাই!</div></div></div>
+  <div class="title c-p" id="T4"><div class="l1">ঝলমলে রং</div><div class="l2-mask"><div class="l2">মনোযোগ কেড়ে নেয়</div></div></div>
+  <div class="title c-p" id="T5"><div class="l1">পেট ভরার সংকেত</div><div class="l2-mask"><div class="l2">হারিয়ে যায়</div></div></div>
+  <div class="title c-y" id="T6"><div class="l1">পেট ভরেছে,</div><div class="l2-mask"><div class="l2">টেরই পায় না!</div></div></div>
+</div>
+
+</div>
+
+<script>
+gsap.registerPlugin(MotionPathPlugin);
+window.__timelines = window.__timelines || {};
+/*__CONFIG__*/
+</script>
+<script>
+/* ===================== nested-zoom engine (reusable) =====================
+   LAYERS: {id, world, src, parent, px, py, K, fade:[k0,k1], alphaT:[[t,a],...]}
+     child = the magnified centre (px,py in the parent's 1080x1920 frame) of its parent, K = parent width / child width.
+   CAMS[world]: [{t, at:[layerId, lx, ly], m, ease}]  m = zoom relative to that layer (1 = layer fills the frame).
+   WORLD_FX[world]: {alpha:[[t,a]...], blur:[[t,px]...], shutter:[[t,mult]...]}
+   render(t) places every layer (+ N time-samples per layer = true radial zoom blur), hides parents covered by children. */
+const FW = 1080, FH = 1920, NMAX = 12, SHUT = 1 / 60 * 0.75;
+const E = { none: p => p, in: p => p * p * p, out: p => 1 - Math.pow(1 - p, 3), inOut: p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2,
+            sin: p => -(Math.cos(Math.PI * p) - 1) / 2, in2: p => p * p, out2: p => 1 - (1 - p) * (1 - p) };
+const LY = {}; LAYERS.forEach(l => LY[l.id] = l);
+LAYERS.forEach(l => { if (!l.parent) { l.s = 1; l.X = FW / 2; l.Y = FH / 2; } else { const p = LY[l.parent];
+  l.s = p.s / l.K; l.X = p.X + (l.px - FW / 2) * p.s; l.Y = p.Y + (l.py - FH / 2) * p.s; } l.kids = []; });
+LAYERS.forEach(l => { if (l.parent) LY[l.parent].kids.push(l); });
+const lerpK = (keys, t, d) => { if (!keys || !keys.length) return d; if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [t0, a] = keys[i - 1], [t1, b] = keys[i]; const u = (t - t0) / (t1 - t0); return a + (b - a) * E.sin(u); }
+  return keys[keys.length - 1][1]; };
+const wpt = (id, lx, ly) => { const l = LY[id]; return [l.X + (lx - FW / 2) * l.s, l.Y + (ly - FH / 2) * l.s]; };
+/* monotone cubic (Fritsch-Butland) through the log-zoom keys: constant-feeling exponential zoom, smooth speed across hand-offs */
+const ZT = {};
+for (const w in CAMS) { const K = CAMS[w], n = K.length, Z = K.map(k => Math.log(k.m / LY[k.at[0]].s)), h = [], d = [], m = [];
+  for (let i = 0; i < n - 1; i++) { h.push(K[i + 1].t - K[i].t); d.push((Z[i + 1] - Z[i]) / h[i]); }
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) { if (d[i - 1] * d[i] <= 0) m[i] = 0; else { const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); } }
+  ZT[w] = { Z, m, h }; }
+function cam(w, t) {
+  const K = CAMS[w]; let i = 1; while (i < K.length - 1 && t > K[i].t) i++;
+  const a = K[i - 1], b = K[i], zt = ZT[w];
+  const M0 = a.m / LY[a.at[0]].s, M1 = b.m / LY[b.at[0]].s, c0 = wpt(...a.at), c1 = wpt(...b.at);
+  const hh = b.t - a.t, s = Math.min(1, Math.max(0, (t - a.t) / hh)), u = E.sin(s);
+  const h00 = 2 * s * s * s - 3 * s * s + 1, h10 = s * s * s - 2 * s * s + s, h01 = -2 * s * s * s + 3 * s * s, h11 = s * s * s - s * s;
+  let Z = h00 * zt.Z[i - 1] + h10 * hh * zt.m[i - 1] + h01 * zt.Z[i] + h11 * hh * zt.m[i];
+  if (t < K[0].t) Z = zt.Z[0] + (t - K[0].t) * zt.m[0]; if (t > K[K.length - 1].t) Z = zt.Z[K.length - 1] + (t - K[K.length - 1].t) * zt.m[K.length - 1];
+  const M = Math.exp(Z);
+  let c;
+  if (Math.abs(Math.log(M1 / M0)) > 1e-3) { const w8 = (1 / M - 1 / M1) / (1 / M0 - 1 / M1); c = [c1[0] + (c0[0] - c1[0]) * w8, c1[1] + (c0[1] - c1[1]) * w8]; }
+  else c = [c0[0] + (c1[0] - c0[0]) * u, c0[1] + (c1[1] - c0[1]) * u];
+  /* never show past the edge of the world's root plate (no black strips) */
+  const hw = Math.min(FW / 2, FW / 2 / M), hv = Math.min(FH / 2, FH / 2 / M);
+  c = [Math.min(Math.max(c[0], hw), FW - hw), Math.min(Math.max(c[1], hv), FH - hv)];
+  return { M, c };
+}
+const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+function place(l, C) { const k = C.M * l.s; return { k, x: (l.X - C.c[0]) * C.M + FW / 2 - FW / 2 * k, y: (l.Y - C.c[1]) * C.M + FH / 2 - FH / 2 * k }; }
+function alphaOf(l, P, t) {
+  if (l.on && (t < l.on[0] || t > l.on[1])) return 0;
+  if (l.alphaT) return lerpK(l.alphaT, t, 1);
+  if (!l.parent) return 1;
+  const f = l.fade || [0.45, 0.9]; return smooth(f[0], f[1], P.k);
+}
+/* feather: 9 % edge melt while the child is an inset; it closes to 0 as the child grows past the frame, so a landed world is solid */
+const featherOf = (l, k) => (!l.parent || l.noMask) ? 0 : (l.feather || 0.09) * (1 - smooth(0.9, 1.12, k));
+function covers(P, f) { const k = P.k; return P.x + f * FW * k <= 0.5 && P.y + f * 0.67 * FH * k <= 0.5 && P.x + FW * k * (1 - f) >= FW - 0.5 && P.y + FH * k * (1 - f * 0.67) >= FH - 0.5; }
+const maskStr = f => { const a = (f * 100).toFixed(1), b = (100 - f * 100).toFixed(1), c = (f * 67).toFixed(1), d = (100 - f * 67).toFixed(1);
+  return `linear-gradient(90deg, transparent 0%, #000 ${a}%, #000 ${b}%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 ${c}%, #000 ${d}%, transparent 100%)`; };
+/* radial variant for semantic jumps (skin -> brain): the new world blooms out of the focus point instead of showing a frame */
+const maskRad = (f, fm) => { const rx = (50 + (1 - Math.min(1, f / fm)) * 110).toFixed(1); return `radial-gradient(${rx}% ${rx}% at 50% 50%, #000 58%, transparent 100%)`; };
+function setMask(im, f, shape, fm) { const this_fm = fm || 0.2; const key = f < 0.002 ? 'none' : (shape || 'r') + f.toFixed(3); if (im._mk === key) return; im._mk = key;
+  if (key === 'none') { im.style.webkitMaskImage = 'none'; im.style.maskImage = 'none'; }
+  else if (shape === 'radial') { const s = maskRad(f, this_fm); im.style.webkitMaskImage = s; im.style.maskImage = s; im.style.webkitMaskComposite = 'source-over'; im.style.maskComposite = 'add'; }
+  else { const s = maskStr(f); im.style.webkitMaskImage = s; im.style.maskImage = s; im.style.webkitMaskComposite = 'source-in'; im.style.maskComposite = 'intersect'; } }
+/* build DOM */
+const DOM = {};
+LAYERS.forEach(l => { const d = document.createElement('div'); d.className = 'L' + (l.parent && !l.noMask ? ' child' : ''); d.id = 'L_' + l.id;
+  const imgs = []; for (let j = 0; j < NMAX; j++) { const im = document.createElement('img'); im.src = l.src; d.appendChild(im); imgs.push(im); }
+  document.getElementById(l.world).appendChild(d); DOM[l.id] = imgs; });
+const ATT = Array.from(document.querySelectorAll('.att'));
+function render(t) {
+  const worlds = {}; LAYERS.forEach(l => (worlds[l.world] = worlds[l.world] || []).push(l));
+  for (const w in worlds) {
+    const fx = WORLD_FX[w] || {}, wa = lerpK(fx.alpha, t, 1), wb = lerpK(fx.blur, t, 0);
+    const wel = document.getElementById(w); wel.style.opacity = wa; wel.style.display = wa <= 0.001 ? 'none' : 'block';
+    wel.style.filter = (wb > 0.05 ? `blur(${wb.toFixed(2)}px) ` : '') + 'saturate(1.12) contrast(1.03)';
+    if (wa <= 0.001) { worlds[w].forEach(l => DOM[l.id].forEach(im => im.style.display = 'none')); continue; }
+    /* samples over the shutter: smear-driven count */
+    const sh = SHUT * lerpK(fx.shutter, t, 1);
+    const C0 = cam(w, t), C1 = cam(w, t - sh);
+    const smear = Math.abs(Math.log(C0.M / C1.M)) * 1100 + Math.hypot(C0.c[0] - C1.c[0], C0.c[1] - C1.c[1]) * C0.M;
+    const n = Math.max(1, Math.min(NMAX, Math.ceil(smear / 7)));
+    const Cs = []; for (let j = 0; j < n; j++) Cs.push(n === 1 ? C0 : cam(w, t - sh * j / (n - 1)));
+    const main = {}; worlds[w].forEach(l => { const P = place(l, C0); main[l.id] = { P, a: alphaOf(l, P, t) }; });
+    /* parent hidden if a fully-opaque descendant covers the frame */
+    const hidden = {}; const desc = l => l.kids.reduce((r, k) => r.concat([k], desc(k)), []);
+    worlds[w].forEach(l => { if (desc(l).some(d => { const f = featherOf(d, main[d.id].P.k); return main[d.id].a >= 0.999 && (d.mask === 'radial' ? f < 0.002 && covers(main[d.id].P, 0) : covers(main[d.id].P, f)); })) hidden[l.id] = 1; });
+    worlds[w].forEach(l => {
+      const imgs = DOM[l.id];
+      const vis = !hidden[l.id] && main[l.id].a > 0.002 && main[l.id].P.k < 40 && main[l.id].P.k > 0.02;
+      for (let j = 0; j < NMAX; j++) {
+        const im = imgs[j];
+        if (!vis || j >= n) { im.style.display = 'none'; continue; }
+        const P = place(l, Cs[j]); const a = alphaOf(l, P, t);
+        im.style.display = 'block'; setMask(im, featherOf(l, P.k), l.mask, l.feather);
+        im.style.transform = `translate(${P.x.toFixed(2)}px,${P.y.toFixed(2)}px) scale(${P.k.toFixed(5)})`;
+        im.style.opacity = (a / (j + 1)).toFixed(4);
+      }
+    });
+    /* pinned overlays */
+    ATT.forEach(el => { const l = LY[el.dataset.pin]; if (!l || l.world !== w) return; const m = main[l.id], par = +el.dataset.par || 1;
+      const P = m.P, qx = (FW / 2 - P.x) / P.k, qy = (FH / 2 - P.y) / P.k, k2 = P.k * par;
+      el.style.transform = `translate(${(FW / 2 - qx * k2).toFixed(2)}px,${(FH / 2 - qy * k2).toFixed(2)}px) scale(${k2.toFixed(5)})`;
+      el.style.opacity = (hidden[l.id] || P.k > 40) ? 0 : (m.a * wa).toFixed(3);
+      if (wb > 0.05) el.style.filter = `blur(${wb.toFixed(1)}px)`; else el.style.filter = 'none'; });
+  }
+}
+window.__render = render;
+</script>
+<script>
+/*__TIMELINE__*/
+</script>
+</body>
+</html>

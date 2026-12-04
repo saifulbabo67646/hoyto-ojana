@@ -1,0 +1,92 @@
+/* ---------------- TIMELINE: titles, sprites, signal, card (camera/world = render(t)) ---------------- */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function fitTitles() {
+  document.querySelectorAll(".title").forEach(t => {
+    [[".l1", 58], [".l2", 96]].forEach(([c, fs]) => { const e = t.querySelector(c); if (!e) return; e.style.fontSize = fs + "px";
+      const w = e.getBoundingClientRect().width; if (w > 860) e.style.fontSize = Math.floor(fs * 860 / w) + "px"; }); });
+}
+fitTitles(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitles);
+
+/* calm motes: 16 soft dots, slow drift (Mayank's micro-worlds are calm) */
+const MN = 16, motes = [];
+(function () { const box = document.getElementById("motes");
+  for (let i = 0; i < MN; i++) { const d = document.createElement("div"); d.className = "mt"; d.id = "mt" + i;
+    const s = 5 + Math.pow(rnd(), 2) * 16, hue = [185, 190, 30, 195][i % 4];
+    d.style.width = s + "px"; d.style.height = s + "px";
+    d.style.background = `radial-gradient(closest-side, hsla(${hue},100%,90%,.9), hsla(${hue},100%,65%,.35) 50%, hsla(${hue},100%,60%,0))`;
+    if (s > 15) d.style.filter = "blur(2px)"; box.appendChild(d); motes.push(["#mt" + i, s]); } })();
+
+const tl = gsap.timeline({ paused: true });
+tl.eventCallback("onUpdate", () => render(tl.time()));
+render(0);
+
+function title(id, tIn, tL2, tOut) {
+  tl.set(id, { opacity: 1 }, tIn);
+  tl.fromTo(id + " .l1", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.2, ease: "power3.out", immediateRender: false }, tIn);
+  if (tL2 != null) { tl.set(id + " .l2", { yPercent: 130, opacity: 0 }, 0);
+    tl.fromTo(id + " .l2", { yPercent: 130, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.2, ease: "power3.out", immediateRender: false }, tL2); }
+  if (tOut) tl.to(id, { opacity: 0, duration: 0.14 }, tOut);
+}
+title("#T1", 0.05, 0.55, 1.42);
+title("#T2", 1.62, null, 3.45);
+title("#T3", 3.66, 4.46, 5.1);
+title("#T4", 5.72, 6.86, 7.78);
+title("#T5", 11.2, 11.56, 12.02);
+title("#T6", 15.08, 15.45, null);
+
+/* phone glow flicker on the wide plate (0-3 s) */
+tl.set(["#pglow1", "#pglow2"], { opacity: 0 }, 0);
+tl.to("#pglow1", { keyframes: [{ opacity: .55, duration: .3 }, { opacity: .3, duration: .35 }, { opacity: .6, duration: .3 }, { opacity: .35, duration: .4 }, { opacity: .5, duration: .4 }, { opacity: 0, duration: .3 }] }, 0.75);
+tl.to("#pglow2", { keyframes: [{ opacity: .3, duration: .4 }, { opacity: .5, duration: .35 }, { opacity: .25, duration: .45 }, { opacity: .5, duration: .4 }, { opacity: .3, duration: .3 }, { opacity: 0, duration: .4 }] }, 0.8);
+
+/* neuron world: 3 cell sprites on slow paths (parallax layer), motes, phone-colour light rays */
+const CP = [[["#c1", 250, 640], [330, 590], 0.75], [["#c2", 860, 1380], [790, 1300], 0.6], [["#c3", 330, 1500], [400, 1430], 0.5]];
+CP.forEach(([[id, x0, y0], [x1, y1], sc], i) => {
+  tl.set(id, { x: x0, y: y0, scale: sc, opacity: 0 }, 0);
+  tl.to(id, { x: x1, y: y1, duration: 3.0, ease: "sine.inOut" }, 5.1);
+  tl.to(id, { opacity: 0.9, duration: 0.5 }, 5.15 + i * 0.15);
+  tl.to(id, { keyframes: [{ scale: sc * 1.06, duration: .7 }, { scale: sc, duration: .7 }, { scale: sc * 1.05, duration: .7 }, { scale: sc, duration: .7 }], ease: "sine.inOut" }, 5.2);
+});
+tl.set("#motes", { opacity: 0 }, 0);
+tl.to("#motes", { opacity: 0.8, duration: 0.4 }, 5.1);
+tl.to("#motes", { opacity: 0, duration: 0.25 }, 12.0);
+motes.forEach(([p, s], i) => { const x0 = rnd() * 1080, y0 = rnd() * 1920, dp = s / 21;
+  tl.set(p, { x: x0, y: y0, opacity: 0 }, 0);
+  tl.to(p, { x: x0 + (rnd() - .5) * 90, y: y0 - (60 + rnd() * 160) * (.5 + dp), duration: 7, ease: "none" }, 5.1);
+  const ph = rnd() * 0.9; tl.to(p, { keyframes: [{ opacity: .8, duration: .6 + ph }, { opacity: .3, duration: .9 }, { opacity: .85, duration: .8 }, { opacity: .35, duration: 1 }, { opacity: .8, duration: 1 }] }, 5.1 + ph); });
+tl.set("#rays", { opacity: 0, rotation: -6 }, 0);
+tl.to("#rays", { opacity: 0.75, rotation: 4, duration: 1.2, ease: "sine.inOut" }, 5.75);
+tl.to("#rays", { rotation: 9, duration: 1.2, ease: "none" }, 6.95);
+tl.to("#rays", { opacity: 0, duration: 0.3 }, 7.85);
+
+/* nerve: the "পেট ভরেছে!" signal is born at the stomach, rides up the nerve, phone colours cut across, it dies */
+const NPTS = [[546, 1340], [562, 1260], [593, 1180], [607, 1100], [599, 1020], [580, 940], [545, 860], [509, 780], [485, 700], [481, 620]].map(([x, y]) => ({ x, y }));
+tl.set(["#sig", "#g1", "#g2", "#g3", "#sigLabel"], { opacity: 0 }, 0);
+tl.set(["#sig", "#g1", "#g2", "#g3"], { x: 546, y: 1340 }, 0);
+tl.fromTo("#sig", { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(3)", immediateRender: false }, 9.42);
+tl.fromTo("#sigLabel", { opacity: 0, x: -14, scale: 0.6 }, { opacity: 1, x: 0, scale: 1, duration: 0.22, ease: "back.out(2.2)", immediateRender: false }, 9.6);
+const MP = { path: NPTS.slice(0, 8), curviness: 1.2 };
+tl.to("#sig", { motionPath: MP, duration: 1.85, ease: "power1.inOut" }, 9.62);
+[["#g1", .06], ["#g2", .12], ["#g3", .18]].forEach(([g, lag], i) => {
+  tl.set(g, { opacity: .7 - i * .2 }, 9.62 + lag);
+  tl.to(g, { motionPath: MP, duration: 1.85, ease: "power1.inOut" }, 9.62 + lag);
+  tl.to(g, { opacity: 0, duration: .15 }, 11.3 + lag); });
+[["#bm1", -1], ["#bm2", 1], ["#bm3", -1]].forEach(([b, d], i) => {
+  tl.set(b, { opacity: 0, x: d * 1300 }, 0);
+  tl.to(b, { opacity: 0.85, x: 0, duration: 0.5, ease: "power2.out" }, 10.85 + i * 0.12);
+  tl.to(b, { opacity: 0, x: -d * 500, duration: 0.5, ease: "power2.in" }, 11.6 + i * 0.05); });
+tl.to("#sigCore", { keyframes: [{ opacity: .2, duration: .05 }, { opacity: 1, duration: .05 }, { opacity: .1, duration: .06 }, { opacity: .8, duration: .05 }, { opacity: 0, scale: .2, duration: .25 }] }, 11.47);
+tl.to("#sigLabel", { keyframes: [{ x: 8, opacity: .4, duration: .05 }, { x: -6, opacity: 1, duration: .05 }, { x: 4, opacity: .2, duration: .06 }, { opacity: 0, duration: .15 }] }, 11.47);
+tl.fromTo("#lostRing", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 2.2, duration: 0.45, ease: "power2.out", immediateRender: false }, 11.52);
+tl.to("#lostRing", { opacity: 0, duration: 0.2 }, 11.97);
+
+/* research card: lands dead still, highlighter stroke on the key phrase */
+tl.set("#card", { opacity: 0 }, 0);
+tl.set("#hl", { scaleX: 0 }, 0);
+tl.set("#card", { opacity: 1 }, 13.0);
+tl.fromTo("#card", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.32, ease: "power3.out", immediateRender: false }, 13.0);
+tl.to("#hl", { scaleX: 1, duration: 0.45, ease: "power2.inOut" }, 13.55);
+tl.to("#card", { y: -50, opacity: 0, duration: 0.25, ease: "power2.in" }, 14.82);
+
+tl.set({}, {}, 17.5);
+window.__timelines["main"] = tl;

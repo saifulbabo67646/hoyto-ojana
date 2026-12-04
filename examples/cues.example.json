@@ -1,0 +1,16 @@
+[
+  {"t": 0.0, "fx": "bubbles", "dur": 2.5, "gain": -14},
+  {"t": 1.05, "fx": "whoosh", "dur": 0.42, "f0": 3800, "f1": 900, "f2": 250, "pan0": 0.4, "pan1": -0.4},
+  {"t": 2.95, "fx": "whip"},
+  {"t": 4.52, "fx": "fly", "land": 0.24, "kind": "soft"},
+  {"t": 6.84, "fx": "slam"},
+  {"t": 7.82, "fx": "splash"},
+  {"t": 9.0, "fx": "rehook"},
+  {"t": 9.5, "fx": "riser", "dur": 1.1},
+  {"t": 10.62, "fx": "sub", "f": 48, "dur": 0.9, "gain": -9},
+  {"t": 11.2, "fx": "shimmer", "dur": 1.0},
+  {"t": 12.4, "fx": "iris"},
+  {"t": 13.6, "fx": "cover"},
+  {"t": 2.04, "fx": "file", "name": "pop.mp3", "gain": -22, "dur": 0.3},
+  {"fx": "push", "times": [0.15, 2.04, 4.45, 6.78, 11.1]}
+]
